@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flashcard Sijil Pelajar</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --primary: #4f46e5;
+      --primary-light: #818cf8;
+      --secondary: #06b6d4;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --bg: #f0f4ff;
+      --card-bg: #ffffff;
+      --text: #1e1b4b;
+      --text-muted: #6b7280;
+      --shadow: 0 20px 60px rgba(79,70,229,0.15);
+    }
+
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: var(--bg);
+      min-height: 100vh;
+      color: var(--text);
+    }
+
+    /* ── HEADER ── */
+    header {
+      background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 50%, #06b6d4 100%);
+      color: white;
+      padding: 24px 20px 20px;
+      text-align: center;
+      box-shadow: 0 4px 20px rgba(79,70,229,0.3);
+    }
+    header h1 { font-size: 1.8rem; font-weight: 800; letter-spacing: -0.5px; }
+    header p  { font-size: 0.9rem; opacity: 0.85; margin-top: 4px; }
+
+    /* ── TOPIC TABS ── */
+    .tabs-wrapper {
+      background: white;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .tabs {
+      display: flex;
+      overflow-x: auto;
+      gap: 4px;
+      padding: 10px 16px;
+      scrollbar-width: none;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab-btn {
+      flex-shrink: 0;
+      padding: 8px 18px;
+      border: 2px solid transparent;
+      border-radius: 50px;
+      background: #f3f4f6;
+      color: var(--text-muted);
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .tab-btn:hover { background: #e0e7ff; color: var(--primary); }
+    .tab-btn.active {
+      background: var(--primary);
+      color: white;
+      border-color: var(--primary);
+    }
+
+    /* ── MAIN LAYOUT ── */
+    main {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 28px 16px 60px;
+    }
+
+    /* ── PROGRESS BAR ── */
+    .progress-section {
+      margin-bottom: 24px;
+    }
+    .progress-info {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .progress-label { font-size: 0.85rem; font-weight: 600; color: var(--text-muted); }
+    .progress-count { font-size: 0.85rem; font-weight: 700; color: var(--primary); }
+    .progress-bar-bg {
+      background: #e0e7ff;
+      border-radius: 50px;
+      height: 10px;
+      overflow: hidden;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--primary), var(--secondary));
+      border-radius: 50px;
+      transition: width 0.4s ease;
+    }
+
+    /* ── FLASHCARD ── */
+    .card-area {
+      perspective: 1200px;
+      margin-bottom: 28px;
+    }
+    .flashcard {
+      width: 100%;
+      min-height: 280px;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.55s cubic-bezier(0.4, 0, 0.2, 1);
+      cursor: pointer;
+    }
+    .flashcard.flipped { transform: rotateY(180deg); }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      border-radius: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 36px 32px;
+      box-shadow: var(--shadow);
+      min-height: 280px;
+    }
+    .card-front {
+      background: linear-gradient(145deg, #ffffff, #f0f4ff);
+      border: 2px solid #e0e7ff;
+    }
+    .card-back {
+      background: linear-gradient(145deg, #4f46e5, #7c3aed);
+      color: white;
+      transform: rotateY(180deg);
+    }
+
+    .card-badge {
+      position: absolute;
+      top: 16px;
+      left: 20px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 50px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .card-front .card-badge { background: #e0e7ff; color: var(--primary); }
+    .card-back  .card-badge { background: rgba(255,255,255,0.2); color: white; }
+
+    .card-number {
+      position: absolute;
+      top: 16px;
+      right: 20px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .card-back .card-number { color: rgba(255,255,255,0.6); }
+
+    .card-emoji {
+      font-size: 3rem;
+      margin-bottom: 16px;
+      line-height: 1;
+    }
+    .card-question {
+      font-size: 1.15rem;
+      font-weight: 700;
+      text-align: center;
+      line-height: 1.5;
+      color: var(--text);
+    }
+    .card-hint {
+      margin-top: 12px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-style: italic;
+    }
+    .card-answer {
+      font-size: 1.05rem;
+      font-weight: 600;
+      text-align: center;
+      line-height: 1.6;
+      color: white;
+    }
+    .card-answer strong {
+      display: block;
+      font-size: 1.3rem;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+    .flip-hint {
+      position: absolute;
+      bottom: 16px;
+      font-size: 0.72rem;
+      opacity: 0.6;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* ── CONTROLS ── */
+    .controls {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    .btn {
+      padding: 12px 28px;
+      border: none;
+      border-radius: 50px;
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,0,0.15); }
+    .btn:active { transform: translateY(0); }
+
+    .btn-prev { background: #f3f4f6; color: var(--text-muted); }
+    .btn-flip { background: linear-gradient(135deg, var(--primary), #7c3aed); color: white; }
+    .btn-next { background: linear-gradient(135deg, var(--secondary), #0891b2); color: white; }
+    .btn-shuffle { background: #fef3c7; color: #92400e; }
+    .btn-reset  { background: #fee2e2; color: #991b1b; }
+
+    /* ── SCORE BUTTONS ── */
+    .score-section {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .score-section.visible { display: flex; }
+    .score-label { font-size: 0.85rem; font-weight: 600; color: var(--text-muted); }
+    .score-btns { display: flex; gap: 10px; }
+    .btn-know   { background: linear-gradient(135deg, var(--success), #059669); color: white; }
+    .btn-unsure { background: linear-gradient(135deg, var(--warning), #d97706); color: white; }
+    .btn-dontknow { background: linear-gradient(135deg, var(--danger), #dc2626); color: white; }
+
+    /* ── STATS ── */
+    .stats {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+    .stat-box {
+      background: white;
+      border-radius: 16px;
+      padding: 14px 20px;
+      text-align: center;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+      min-width: 90px;
+    }
+    .stat-num { font-size: 1.6rem; font-weight: 800; }
+    .stat-lbl { font-size: 0.7rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; }
+    .stat-know     .stat-num { color: var(--success); }
+    .stat-unsure   .stat-num { color: var(--warning); }
+    .stat-dontknow .stat-num { color: var(--danger); }
+
+    /* ── TOPIC HEADER ── */
+    .topic-header {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    .topic-header h2 { font-size: 1.3rem; font-weight: 800; color: var(--primary); }
+    .topic-header p  { font-size: 0.85rem; color: var(--text-muted); margin-top: 4px; }
+
+    /* ── COMPLETION BANNER ── */
+    .completion {
+      display: none;
+      background: linear-gradient(135deg, var(--success), #059669);
+      color: white;
+      border-radius: 20px;
+      padding: 32px;
+      text-align: center;
+      box-shadow: 0 12px 40px rgba(16,185,129,0.3);
+      margin-bottom: 24px;
+    }
+    .completion.visible { display: block; }
+    .completion h3 { font-size: 1.5rem; font-weight: 800; margin-bottom: 8px; }
+    .completion p  { font-size: 0.9rem; opacity: 0.9; }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 480px) {
+      header h1 { font-size: 1.4rem; }
+      .card-question { font-size: 1rem; }
+      .card-answer   { font-size: 0.95rem; }
+      .btn { padding: 10px 20px; font-size: 0.82rem; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>📚 Flashcard Sijil Pelajar</h1>
+  <p>Belajar dengan mudah dan seronok!</p>
+</header>
+
+<!-- TOPIC TABS -->
+<div class="tabs-wrapper">
+  <div class="tabs" id="tabs"></div>
+</div>
+
+<main>
+  <!-- TOPIC HEADER -->
+  <div class="topic-header">
+    <h2 id="topicTitle"></h2>
+    <p id="topicDesc"></p>
+  </div>
+
+  <!-- PROGRESS -->
+  <div class="progress-section">
+    <div class="progress-info">
+      <span class="progress-label">Kemajuan Belajar</span>
+      <span class="progress-count" id="progressCount">0 / 0</span>
+    </div>
+    <div class="progress-bar-bg">
+      <div class="progress-bar-fill" id="progressFill" style="width:0%"></div>
+    </div>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats">
+    <div class="stat-box stat-know">
+      <div class="stat-num" id="statKnow">0</div>
+      <div class="stat-lbl">✅ Tahu</div>
+    </div>
+    <div class="stat-box stat-unsure">
+      <div class="stat-num" id="statUnsure">0</div>
+      <div class="stat-lbl">🤔 Kurang Pasti</div>
+    </div>
+    <div class="stat-box stat-dontknow">
+      <div class="stat-num" id="statDontknow">0</div>
+      <div class="stat-lbl">❌ Tak Tahu</div>
+    </div>
+  </div>
+
+  <!-- FLASHCARD -->
+  <div class="card-area">
+    <div class="flashcard" id="flashcard" onclick="flipCard()">
+      <div class="card-face card-front">
+        <span class="card-badge" id="frontBadge">Soalan</span>
+        <span class="card-number" id="cardNumber">1/10</span>
+        <div class="card-emoji" id="cardEmoji">📖</div>
+        <div class="card-question" id="cardQuestion">Klik untuk mula!</div>
+        <div class="card-hint" id="cardHint"></div>
+        <div class="flip-hint">👆 Klik kad untuk lihat jawapan</div>
+      </div>
+      <div class="card-face card-back">
+        <span class="card-badge" id="backBadge">Jawapan</span>
+        <span class="card-number" id="cardNumberBack">1/10</span>
+        <div class="card-answer" id="cardAnswer">
+          <strong id="cardAnswerMain"></strong>
+          <span id="cardAnswerDetail"></span>
+        </div>
+        <div class="flip-hint" style="color:rgba(255,255,255,0.6)">👆 Klik untuk balik semula</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCORE BUTTONS (shown after flip) -->
+  <div class="score-section" id="scoreSection">
+    <div class="score-label">Adakah kamu tahu jawapan ini?</div>
+    <div class="score-btns">
+      <button class="btn btn-know"      onclick="markCard('know')">✅ Tahu!</button>
+      <button class="btn btn-unsure"    onclick="markCard('unsure')">🤔 Kurang Pasti</button>
+      <button class="btn btn-dontknow"  onclick="markCard('dontknow')">❌ Tak Tahu</button>
+    </div>
+  </div>
+
+  <!-- COMPLETION -->
+  <div class="completion" id="completion">
+    <h3>🎉 Tahniah! Kamu Dah Habis!</h3>
+    <p id="completionMsg"></p>
+  </div>
+
+  <!-- NAV CONTROLS -->
+  <div class="controls">
+    <button class="btn btn-prev"    onclick="prevCard()">◀ Sebelum</button>
+    <button class="btn btn-flip"    onclick="flipCard()">🔄 Balik Kad</button>
+    <button class="btn btn-next"    onclick="nextCard()">Seterus ▶</button>
+  </div>
+  <div class="controls">
+    <button class="btn btn-shuffle" onclick="shuffleCards()">🔀 Kacau Kad</button>
+    <button class="btn btn-reset"   onclick="resetDeck()">🔁 Mula Semula</button>
+  </div>
+</main>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+//  DATA FLASHCARD — BAHASA MELAYU MUDAH
+// ═══════════════════════════════════════════════════════════
+const topics = [
+  {
+    id: "asas-komputer",
+    name: "💻 Asas Komputer",
+    desc: "Pengenalan kepada komputer dan teknologi maklumat",
+    cards: [
+      { emoji:"💻", q:"Apakah itu komputer?", hint:"Alat elektronik...", ans:"Mesin Pintar", detail:"Komputer ialah mesin elektronik yang boleh menerima, memproses, menyimpan dan mengeluarkan maklumat." },
+      { emoji:"🖥️", q:"Apakah perbezaan antara perkakasan (hardware) dan perisian (software)?", hint:"Fizikal vs program...", ans:"Perkakasan = Fizikal, Perisian = Program", detail:"Perkakasan ialah bahagian komputer yang boleh dipegang (cth: tetikus, papan kekunci). Perisian ialah program yang menjalankan komputer (cth: Microsoft Word)." },
+      { emoji:"🧠", q:"Apakah fungsi CPU?", hint:"Otak komputer...", ans:"Otak Komputer", detail:"CPU (Central Processing Unit) ialah otak komputer. Ia memproses semua arahan dan pengiraan dalam komputer." },
+      { emoji:"💾", q:"Apakah perbezaan RAM dan ROM?", hint:"Ingatan sementara vs kekal...", ans:"RAM = Sementara, ROM = Kekal", detail:"RAM (Random Access Memory) menyimpan data sementara semasa komputer hidup. ROM (Read Only Memory) menyimpan data kekal yang tidak boleh dipadam." },
+      { emoji:"📁", q:"Apakah itu sistem operasi?", hint:"Windows, macOS, Linux...", ans:"Pengurus Komputer", detail:"Sistem operasi ialah perisian utama yang mengurus semua bahagian komputer. Contoh: Windows, macOS, Linux, Android." },
+      { emoji:"🌐", q:"Apakah itu internet?", hint:"Rangkaian komputer sedunia...", ans:"Rangkaian Global", detail:"Internet ialah rangkaian komputer yang besar dan menghubungkan berjuta-juta komputer di seluruh dunia." },
+      { emoji:"📧", q:"Apakah itu e-mel?", hint:"Surat elektronik...", ans:"Surat Elektronik", detail:"E-mel (electronic mail) ialah cara menghantar mesej atau surat secara elektronik melalui internet." },
+      { emoji:"🔒", q:"Apakah itu kata laluan (password) yang kuat?", hint:"Gabungan huruf, nombor, simbol...", ans:"Gabungan Pelbagai Aksara", detail:"Kata laluan yang kuat mengandungi huruf besar, huruf kecil, nombor dan simbol. Contoh: Abc@1234! — Jangan kongsi dengan sesiapa!" },
+      { emoji:"🦠", q:"Apakah itu virus komputer?", hint:"Program berbahaya...", ans:"Program Perosak", detail:"Virus komputer ialah program berbahaya yang boleh merosakkan fail dan sistem komputer. Gunakan antivirus untuk melindungi komputer." },
+      { emoji:"☁️", q:"Apakah itu storan awan (cloud storage)?", hint:"Simpan data di internet...", ans:"Simpanan Data di Internet", detail:"Storan awan membolehkan kita menyimpan fail di internet dan boleh diakses dari mana-mana peranti. Contoh: Google Drive, Dropbox." },
+    ]
+  },
+  {
+    id: "matematik",
+    name: "🔢 Matematik",
+    desc: "Konsep asas matematik untuk peperiksaan sijil",
+    cards: [
+      { emoji:"➕", q:"Apakah itu nombor perdana (prime number)?", hint:"Hanya boleh dibahagi dengan 1 dan dirinya...", ans:"Nombor Khas", detail:"Nombor perdana hanya boleh dibahagi dengan 1 dan nombor itu sendiri. Contoh: 2, 3, 5, 7, 11, 13..." },
+      { emoji:"📐", q:"Apakah formula luas segi empat tepat?", hint:"Panjang × ...", ans:"Panjang × Lebar", detail:"Luas segi empat tepat = Panjang × Lebar. Contoh: Panjang 5cm, Lebar 3cm → Luas = 5 × 3 = 15 cm²" },
+      { emoji:"🔵", q:"Apakah formula lilitan bulatan?", hint:"Guna π (pi)...", ans:"2 × π × jejari", detail:"Lilitan bulatan = 2πr atau πd. Di mana π ≈ 3.142, r = jejari, d = diameter." },
+      { emoji:"📊", q:"Apakah itu min (purata)?", hint:"Jumlah dibahagi bilangan...", ans:"Jumlah ÷ Bilangan Data", detail:"Min = Jumlah semua nilai ÷ Bilangan nilai. Contoh: (2+4+6) ÷ 3 = 12 ÷ 3 = 4" },
+      { emoji:"📈", q:"Apakah itu peratusan (%)?", hint:"Bahagian daripada 100...", ans:"Bahagian Per 100", detail:"Peratusan menunjukkan bahagian daripada 100. Contoh: 50% bermaksud 50 daripada 100, atau separuh." },
+      { emoji:"🔺", q:"Apakah formula luas segi tiga?", hint:"Separuh daripada tapak × tinggi...", ans:"½ × Tapak × Tinggi", detail:"Luas segi tiga = ½ × tapak × tinggi. Contoh: Tapak 6cm, Tinggi 4cm → Luas = ½ × 6 × 4 = 12 cm²" },
+      { emoji:"🧮", q:"Apakah itu faktor sepunya terbesar (FPB)?", hint:"Nombor terbesar yang membahagi dua nombor...", ans:"Nombor Terbesar yang Membahagi Dua Nombor", detail:"FPB ialah nombor terbesar yang boleh membahagi dua nombor atau lebih. Contoh: FPB bagi 12 dan 18 ialah 6." },
+      { emoji:"🔢", q:"Apakah itu gandaan sepunya terkecil (GSTK)?", hint:"Gandaan terkecil bagi dua nombor...", ans:"Gandaan Terkecil Dua Nombor", detail:"GSTK ialah nombor terkecil yang merupakan gandaan bagi dua nombor atau lebih. Contoh: GSTK bagi 4 dan 6 ialah 12." },
+      { emoji:"📉", q:"Apakah itu nisbah?", hint:"Perbandingan dua kuantiti...", ans:"Perbandingan Dua Kuantiti", detail:"Nisbah membandingkan dua kuantiti. Contoh: Nisbah 3:2 bermaksud untuk setiap 3 bahagian pertama, ada 2 bahagian kedua." },
+      { emoji:"⚖️", q:"Apakah itu persamaan linear?", hint:"Persamaan dengan satu pemboleh ubah...", ans:"Persamaan dengan Satu Pemboleh Ubah", detail:"Persamaan linear mengandungi pemboleh ubah (seperti x) dengan kuasa 1. Contoh: 2x + 3 = 7, maka x = 2." },
+    ]
+  },
+  {
+    id: "sains",
+    name: "🔬 Sains",
+    desc: "Konsep sains asas untuk pelajar sijil",
+    cards: [
+      { emoji:"⚛️", q:"Apakah itu atom?", hint:"Zarah terkecil...", ans:"Zarah Terkecil Jirim", detail:"Atom ialah zarah terkecil bagi sesuatu unsur yang masih mengekalkan sifat kimia unsur tersebut. Atom terdiri daripada proton, neutron dan elektron." },
+      { emoji:"🧪", q:"Apakah perbezaan antara sebatian dan campuran?", hint:"Bergabung secara kimia vs fizikal...", ans:"Sebatian = Kimia, Campuran = Fizikal", detail:"Sebatian terbentuk apabila unsur bergabung secara kimia (cth: air = H₂O). Campuran terbentuk apabila bahan bercampur secara fizikal (cth: air garam)." },
+      { emoji:"🌡️", q:"Apakah itu takat lebur?", hint:"Pepejal bertukar jadi cecair...", ans:"Suhu Pepejal Bertukar Jadi Cecair", detail:"Takat lebur ialah suhu di mana pepejal bertukar menjadi cecair. Contoh: Takat lebur ais ialah 0°C." },
+      { emoji:"💧", q:"Apakah itu kitar air?", hint:"Sejatan, pemeluwapan, hujan...", ans:"Proses Pusingan Air di Alam", detail:"Kitar air melibatkan: Sejatan (air → wap) → Pemeluwapan (wap → awan) → Hujan (air turun) → Aliran balik ke laut." },
+      { emoji:"🌱", q:"Apakah itu fotosintesis?", hint:"Tumbuhan buat makanan sendiri...", ans:"Proses Tumbuhan Buat Makanan", detail:"Fotosintesis ialah proses tumbuhan menggunakan cahaya matahari, air dan karbon dioksida untuk menghasilkan glukosa dan oksigen." },
+      { emoji:"🔋", q:"Apakah itu tenaga kinetik?", hint:"Tenaga pergerakan...", ans:"Tenaga Akibat Pergerakan", detail:"Tenaga kinetik ialah tenaga yang dimiliki oleh objek yang bergerak. Semakin laju objek bergerak, semakin besar tenaga kinetiknya." },
+      { emoji:"🧲", q:"Apakah itu magnet?", hint:"Menarik besi...", ans:"Objek yang Menarik Logam Tertentu", detail:"Magnet ialah objek yang menghasilkan medan magnet dan boleh menarik logam seperti besi, nikel dan kobalt. Magnet mempunyai kutub utara dan selatan." },
+      { emoji:"🌊", q:"Apakah itu gelombang bunyi?", hint:"Getaran yang merambat...", ans:"Getaran yang Merambat Melalui Medium", detail:"Gelombang bunyi ialah getaran yang merambat melalui medium (pepejal, cecair atau gas). Bunyi tidak boleh merambat dalam vakum." },
+      { emoji:"🧬", q:"Apakah itu sel?", hint:"Unit asas kehidupan...", ans:"Unit Asas Kehidupan", detail:"Sel ialah unit asas kehidupan. Semua organisma hidup terdiri daripada sel. Ada sel haiwan dan sel tumbuhan." },
+      { emoji:"⚡", q:"Apakah itu litar elektrik?", hint:"Laluan aliran elektrik...", ans:"Laluan Lengkap Aliran Elektrik", detail:"Litar elektrik ialah laluan lengkap yang membolehkan arus elektrik mengalir. Ia memerlukan sumber kuasa, konduktor dan beban (cth: mentol)." },
+    ]
+  },
+  {
+    id: "bahasa-melayu",
+    name: "📝 Bahasa Melayu",
+    desc: "Tatabahasa dan kemahiran bahasa Melayu",
+    cards: [
+      { emoji:"📝", q:"Apakah itu kata nama?", hint:"Nama orang, tempat, benda...", ans:"Nama Orang, Tempat atau Benda", detail:"Kata nama ialah perkataan yang merujuk kepada nama orang, tempat, haiwan atau benda. Contoh: Ali, Kuala Lumpur, kucing, meja." },
+      { emoji:"🏃", q:"Apakah itu kata kerja?", hint:"Perbuatan atau tindakan...", ans:"Perkataan yang Menunjukkan Perbuatan", detail:"Kata kerja ialah perkataan yang menunjukkan perbuatan atau tindakan. Contoh: berlari, makan, tidur, menulis." },
+      { emoji:"🎨", q:"Apakah itu kata adjektif?", hint:"Sifat atau keadaan...", ans:"Perkataan yang Menerangkan Sifat", detail:"Kata adjektif menerangkan sifat atau keadaan kata nama. Contoh: cantik, besar, merah, pantas." },
+      { emoji:"🔗", q:"Apakah itu kata hubung?", hint:"Menghubungkan ayat...", ans:"Perkataan yang Menghubungkan Ayat", detail:"Kata hubung menghubungkan dua ayat atau lebih. Contoh: dan, tetapi, atau, kerana, walaupun." },
+      { emoji:"📖", q:"Apakah itu ayat majmuk?", hint:"Dua ayat atau lebih digabungkan...", ans:"Gabungan Dua Ayat atau Lebih", detail:"Ayat majmuk ialah ayat yang terdiri daripada dua klausa atau lebih yang dihubungkan dengan kata hubung. Contoh: Ali makan nasi dan Siti minum air." },
+      { emoji:"✍️", q:"Apakah itu imbuhan awalan?", hint:"Ditambah di hadapan kata akar...", ans:"Imbuhan di Hadapan Kata Akar", detail:"Imbuhan awalan ditambah di hadapan kata akar. Contoh: me- (menulis), ber- (berlari), pe- (penulis), ter- (terjatuh)." },
+      { emoji:"🗣️", q:"Apakah itu peribahasa?", hint:"Ungkapan tradisional bermakna...", ans:"Ungkapan Tradisional Bermakna Kiasan", detail:"Peribahasa ialah ungkapan tradisional yang mengandungi makna kiasan. Contoh: 'Bagai aur dengan tebing' bermaksud dua pihak yang saling memerlukan." },
+      { emoji:"📜", q:"Apakah itu pantun?", hint:"Puisi tradisional Melayu...", ans:"Puisi Tradisional Melayu", detail:"Pantun ialah puisi tradisional Melayu yang mempunyai pembayang dan maksud. Biasanya 4 baris dengan rima a-b-a-b." },
+      { emoji:"🔤", q:"Apakah itu kata ganti nama diri?", hint:"Saya, kamu, dia...", ans:"Perkataan Ganti Nama Orang", detail:"Kata ganti nama diri menggantikan nama orang. Contoh: saya/aku (diri pertama), kamu/awak (diri kedua), dia/beliau (diri ketiga)." },
+      { emoji:"❓", q:"Apakah itu ayat tanya?", hint:"Ayat yang bertanya...", ans:"Ayat yang Digunakan untuk Bertanya", detail:"Ayat tanya digunakan untuk mendapatkan maklumat. Menggunakan kata tanya seperti: apa, siapa, bila, di mana, mengapa, bagaimana." },
+    ]
+  },
+  {
+    id: "sejarah",
+    name: "🏛️ Sejarah",
+    desc: "Sejarah Malaysia dan dunia untuk sijil",
+    cards: [
+      { emoji:"🇲🇾", q:"Bilakah Malaysia mencapai kemerdekaan?", hint:"31 Ogos...", ans:"31 Ogos 1957", detail:"Malaysia (Persekutuan Tanah Melayu) mencapai kemerdekaan pada 31 Ogos 1957. Tunku Abdul Rahman ialah Bapa Malaysia dan Perdana Menteri pertama." },
+      { emoji:"👑", q:"Siapakah Tunku Abdul Rahman?", hint:"Bapa Malaysia...", ans:"Bapa Malaysia & PM Pertama", detail:"Tunku Abdul Rahman Putra Al-Haj ialah Perdana Menteri pertama Malaysia dan digelar 'Bapa Malaysia' kerana berjaya membawa kemerdekaan." },
+      { emoji:"🗺️", q:"Apakah itu Perjanjian Pangkor 1874?", hint:"British masuk Perak...", ans:"Perjanjian British Masuk Perak", detail:"Perjanjian Pangkor 1874 ialah perjanjian antara British dan Raja Perak yang membenarkan British campur tangan dalam hal ehwal Perak." },
+      { emoji:"⚔️", q:"Apakah itu Perang Dunia Kedua?", hint:"1939-1945...", ans:"Perang Besar 1939-1945", detail:"Perang Dunia Kedua berlaku dari 1939 hingga 1945. Jepun menduduki Tanah Melayu dari 1941-1945. Ia berakhir apabila bom atom dijatuhkan di Hiroshima dan Nagasaki." },
+      { emoji:"🏯", q:"Apakah itu Kesultanan Melayu Melaka?", hint:"Empayar Melayu terkenal...", ans:"Empayar Melayu Abad ke-15", detail:"Kesultanan Melayu Melaka diasaskan oleh Parameswara sekitar 1400 M. Ia menjadi pusat perdagangan dan penyebaran Islam di Asia Tenggara." },
+      { emoji:"🌏", q:"Apakah itu Dasar Pandang ke Timur?", hint:"Belajar dari Jepun dan Korea...", ans:"Belajar dari Negara Asia Timur", detail:"Dasar Pandang ke Timur diperkenalkan oleh Tun Dr. Mahathir pada 1982. Malaysia belajar etos kerja dan nilai dari Jepun dan Korea Selatan." },
+      { emoji:"📋", q:"Apakah itu Rukun Negara?", hint:"5 prinsip negara...", ans:"5 Prinsip Asas Negara Malaysia", detail:"Rukun Negara mempunyai 5 prinsip: 1) Kepercayaan kepada Tuhan, 2) Kesetiaan kepada Raja dan Negara, 3) Keluhuran Perlembagaan, 4) Kedaulatan Undang-undang, 5) Kesopanan dan Kesusilaan." },
+      { emoji:"🏙️", q:"Bilakah Kuala Lumpur menjadi ibu negara?", hint:"Selepas merdeka...", ans:"1 Februari 1972", detail:"Kuala Lumpur diisytiharkan sebagai Wilayah Persekutuan dan ibu negara Malaysia pada 1 Februari 1972." },
+      { emoji:"🤝", q:"Apakah itu Perikatan (Alliance)?", hint:"Gabungan parti politik...", ans:"Gabungan Parti Politik Pertama Malaysia", detail:"Perikatan ialah gabungan tiga parti: UMNO, MCA dan MIC yang membawa Malaysia ke kemerdekaan. Ia kemudiannya berkembang menjadi Barisan Nasional." },
+      { emoji:"📜", q:"Apakah itu Perlembagaan Malaysia?", hint:"Undang-undang tertinggi...", ans:"Undang-undang Tertinggi Malaysia", detail:"Perlembagaan Malaysia ialah undang-undang tertinggi negara yang mengandungi hak asasi rakyat, kuasa raja, dan sistem pemerintahan." },
+    ]
+  },
+  {
+    id: "ekonomi",
+    name: "💰 Ekonomi",
+    desc: "Konsep asas ekonomi dan perniagaan",
+    cards: [
+      { emoji:"💰", q:"Apakah itu ekonomi?", hint:"Kajian tentang pengeluaran dan penggunaan...", ans:"Kajian Pengurusan Sumber", detail:"Ekonomi ialah kajian tentang bagaimana manusia menggunakan sumber yang terhad untuk memenuhi keperluan dan kehendak yang tidak terhad." },
+      { emoji:"📦", q:"Apakah perbezaan keperluan dan kehendak?", hint:"Perlu vs mahu...", ans:"Keperluan = Perlu, Kehendak = Mahu", detail:"Keperluan ialah perkara asas yang mesti ada (makanan, pakaian, tempat tinggal). Kehendak ialah perkara yang kita inginkan tetapi tidak semestinya perlu (telefon baru, kereta mewah)." },
+      { emoji:"📊", q:"Apakah itu bekalan dan permintaan?", hint:"Penjual vs pembeli...", ans:"Bekalan = Penjual, Permintaan = Pembeli", detail:"Permintaan ialah jumlah barang yang pembeli mahu beli. Bekalan ialah jumlah barang yang penjual mahu jual. Harga ditentukan oleh keseimbangan kedua-duanya." },
+      { emoji:"🏦", q:"Apakah fungsi bank?", hint:"Simpan wang, beri pinjaman...", ans:"Simpan Wang & Beri Pinjaman", detail:"Bank menerima simpanan wang dari pelanggan dan memberi pinjaman kepada yang memerlukannya. Bank juga menyediakan perkhidmatan kewangan lain." },
+      { emoji:"💹", q:"Apakah itu inflasi?", hint:"Harga barang naik...", ans:"Kenaikan Harga Barang Secara Umum", detail:"Inflasi berlaku apabila harga barang dan perkhidmatan naik secara umum dalam tempoh masa tertentu. Ini menyebabkan nilai wang berkurangan." },
+      { emoji:"🏭", q:"Apakah itu Keluaran Dalam Negara Kasar (KDNK)?", hint:"Nilai semua barang dihasilkan...", ans:"Nilai Semua Barang & Perkhidmatan Negara", detail:"KDNK (GDP) ialah nilai semua barang dan perkhidmatan yang dihasilkan dalam sesebuah negara dalam tempoh setahun. Ia mengukur saiz ekonomi negara." },
+      { emoji:"🤝", q:"Apakah itu perdagangan antarabangsa?", hint:"Jual beli antara negara...", ans:"Jual Beli Antara Negara", detail:"Perdagangan antarabangsa ialah pertukaran barang dan perkhidmatan antara negara. Eksport = jual ke luar negara. Import = beli dari luar negara." },
+      { emoji:"💳", q:"Apakah itu cukai?", hint:"Bayaran wajib kepada kerajaan...", ans:"Bayaran Wajib kepada Kerajaan", detail:"Cukai ialah bayaran wajib yang dikutip oleh kerajaan daripada individu dan syarikat. Wang cukai digunakan untuk membiayai perkhidmatan awam." },
+      { emoji:"📈", q:"Apakah itu pelaburan?", hint:"Guna wang untuk dapat lebih banyak wang...", ans:"Menggunakan Wang untuk Mendapat Keuntungan", detail:"Pelaburan ialah penggunaan wang atau sumber untuk mendapatkan pulangan atau keuntungan pada masa hadapan. Contoh: beli saham, hartanah, perniagaan." },
+      { emoji:"🌐", q:"Apakah itu globalisasi?", hint:"Dunia semakin berhubung...", ans:"Penyatuan Ekonomi Dunia", detail:"Globalisasi ialah proses di mana negara-negara di dunia semakin berhubung dan bergantung antara satu sama lain dalam bidang ekonomi, budaya dan teknologi." },
+    ]
+  },
+];
+
+// ═══════════════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════════════
+let currentTopicIdx = 0;
+let currentCards    = [];
+let currentIdx      = 0;
+let isFlipped       = false;
+let scores          = { know: 0, unsure: 0, dontknow: 0 };
+let answered        = new Set();
+
+// ═══════════════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════════════
+function init() {
+  buildTabs();
+  loadTopic(0);
+}
+
+function buildTabs() {
+  const tabsEl = document.getElementById('tabs');
+  tabsEl.innerHTML = '';
+  topics.forEach((t, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'tab-btn' + (i === 0 ? ' active' : '');
+    btn.textContent = t.name;
+    btn.onclick = () => loadTopic(i);
+    tabsEl.appendChild(btn);
+  });
+}
+
+function loadTopic(idx) {
+  currentTopicIdx = idx;
+  currentCards    = [...topics[idx].cards];
+  currentIdx      = 0;
+  isFlipped       = false;
+  scores          = { know: 0, unsure: 0, dontknow: 0 };
+  answered        = new Set();
+
+  // Update active tab
+  document.querySelectorAll('.tab-btn').forEach((b, i) => {
+    b.classList.toggle('active', i === idx);
+  });
+
+  document.getElementById('topicTitle').textContent = topics[idx].name;
+  document.getElementById('topicDesc').textContent  = topics[idx].desc;
+
+  document.getElementById('completion').classList.remove('visible');
+  document.getElementById('scoreSection').classList.remove('visible');
+
+  updateStats();
+  renderCard();
+}
+
+// ═══════════════════════════════════════════════════════════
+//  RENDER
+// ═══════════════════════════════════════════════════════════
+function renderCard() {
+  const card = currentCards[currentIdx];
+  const total = currentCards.length;
+
+  document.getElementById('cardEmoji').textContent    = card.emoji;
+  document.getElementById('cardQuestion').textContent = card.q;
+  document.getElementById('cardHint').textContent     = card.hint ? `💡 Petunjuk: ${card.hint}` : '';
+  document.getElementById('cardAnswerMain').textContent   = card.ans;
+  document.getElementById('cardAnswerDetail').textContent = card.detail;
+
+  const numText = `${currentIdx + 1} / ${total}`;
+  document.getElementById('cardNumber').textContent     = numText;
+  document.getElementById('cardNumberBack').textContent = numText;
+
+  // Reset flip
+  const fc = document.getElementById('flashcard');
+  fc.classList.remove('flipped');
+  isFlipped = false;
+
+  document.getElementById('scoreSection').classList.remove('visible');
+  updateProgress();
+}
+
+function updateProgress() {
+  const total = currentCards.length;
+  const done  = answered.size;
+  const pct   = total ? Math.round((done / total) * 100) : 0;
+  document.getElementById('progressCount').textContent = `${done} / ${total}`;
+  document.getElementById('progressFill').style.width  = pct + '%';
+}
+
+function updateStats() {
+  document.getElementById('statKnow').textContent     = scores.know;
+  document.getElementById('statUnsure').textContent   = scores.unsure;
+  document.getElementById('statDontknow').textContent = scores.dontknow;
+}
+
+// ═══════════════════════════════════════════════════════════
+//  ACTIONS
+// ═══════════════════════════════════════════════════════════
+function flipCard() {
+  const fc = document.getElementById('flashcard');
+  isFlipped = !isFlipped;
+  fc.classList.toggle('flipped', isFlipped);
+
+  if (isFlipped) {
+    document.getElementById('scoreSection').classList.add('visible');
+  } else {
+    document.getElementById('scoreSection').classList.remove('visible');
+  }
+}
+
+function nextCard() {
+  if (currentIdx < currentCards.length - 1) {
+    currentIdx++;
+    renderCard();
+  } else {
+    showCompletion();
+  }
+}
+
+function prevCard() {
+  if (currentIdx > 0) {
+    currentIdx--;
+    renderCard();
+  }
+}
+
+function markCard(result) {
+  if (!answered.has(currentIdx)) {
+    answered.add(currentIdx);
+    scores[result]++;
+    updateStats();
+    updateProgress();
+  }
+  // Auto-advance
+  setTimeout(() => nextCard(), 300);
+}
+
+function shuffleCards() {
+  for (let i = currentCards.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [currentCards[i], currentCards[j]] = [currentCards[j], currentCards[i]];
+  }
+  currentIdx = 0;
+  isFlipped  = false;
+  answered   = new Set();
+  scores     = { know: 0, unsure: 0, dontknow: 0 };
+  updateStats();
+  document.getElementById('completion').classList.remove('visible');
+  renderCard();
+}
+
+function resetDeck() {
+  loadTopic(currentTopicIdx);
+}
+
+function showCompletion() {
+  const total = currentCards.length;
+  const pct   = total ? Math.round((scores.know / total) * 100) : 0;
+  let msg = '';
+  if (pct >= 80)      msg = `🌟 Luar biasa! Kamu tahu ${scores.know} daripada ${total} kad (${pct}%). Teruskan semangat!`;
+  else if (pct >= 50) msg = `👍 Bagus! Kamu tahu ${scores.know} daripada ${total} kad. Cuba lagi untuk lebih baik!`;
+  else                msg = `💪 Jangan putus asa! Ulang kaji lagi. Kamu boleh buat lebih baik!`;
+
+  document.getElementById('completionMsg').textContent = msg;
+  document.getElementById('completion').classList.add('visible');
+  document.getElementById('scoreSection').classList.remove('visible');
+}
+
+// ═══════════════════════════════════════════════════════════
+//  KEYBOARD SHORTCUTS
+// ═══════════════════════════════════════════════════════════
+document.addEventListener('keydown', e => {
+  if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); flipCard(); }
+  if (e.key === 'ArrowRight') nextCard();
+  if (e.key === 'ArrowLeft')  prevCard();
+  if (e.key === '1') markCard('know');
+  if (e.key === '2') markCard('unsure');
+  if (e.key === '3') markCard('dontknow');
+});
+
+// ═══════════════════════════════════════════════════════════
+//  START
+// ═══════════════════════════════════════════════════════════
+init();
+</script>
+</body>
+</html>
