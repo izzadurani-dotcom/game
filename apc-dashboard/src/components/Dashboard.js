@@ -5,14 +5,13 @@ import StudentModal from './StudentModal';
 import AddStudentModal from './AddStudentModal';
 import StatsCard from './StatsCard';
 
-export default function Dashboard() {
+export default function Dashboard({ darkMode = false }) {
   const [search, setSearch] = useState('');
   const [filterProgram, setFilterProgram] = useState('Semua Program');
   const [filterStatus, setFilterStatus] = useState('Semua');
   const [selectedStudent, setSelectedStudent] = useState(null);
   const [showAddModal, setShowAddModal] = useState(false);
   const [studentList, setStudentList] = useState(students);
-  const [darkMode, setDarkMode] = useState(false);
 
   const stats = useMemo(() => {
     const aktif = studentList.filter(s => s.status === 'Aktif').length;
@@ -48,42 +47,19 @@ export default function Dashboard() {
   };
 
   return (
-    <div className={darkMode ? 'dark' : ''}>
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 dark:bg-gray-900 transition-colors duration-300">
-        {/* Header */}
-        <header className="bg-white dark:bg-gray-800 shadow-sm border-b border-gray-200 dark:border-gray-700">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              {/* Logo */}
-              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 flex items-center justify-center shadow-lg">
-                <span className="text-white font-bold text-lg">APC</span>
-              </div>
-              <div>
-                <h1 className="text-xl font-bold text-gray-900 dark:text-white leading-tight">
-                  Sistem Pengurusan Pelajar
-                </h1>
-                <p className="text-xs text-gray-500 dark:text-gray-400">Agensi Pekerjaan Cemerlang</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-3">
-              {/* Dark mode toggle */}
-              <button
-                onClick={() => setDarkMode(!darkMode)}
-                className="p-2 rounded-lg bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
-                title="Toggle Dark Mode"
-              >
-                {darkMode ? '☀️' : '🌙'}
-              </button>
-              <button
-                onClick={() => setShowAddModal(true)}
-                className="flex items-center gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white px-4 py-2 rounded-lg font-medium text-sm shadow-md hover:shadow-lg transition-all duration-200"
-              >
-                <span className="text-lg leading-none">+</span>
-                Tambah Pelajar
-              </button>
-            </div>
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 dark:bg-gray-900 transition-colors duration-300">
+        {/* Sub-header toolbar */}
+        <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-end">
+            <button
+              onClick={() => setShowAddModal(true)}
+              className="flex items-center gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white px-4 py-2 rounded-lg font-medium text-sm shadow-md hover:shadow-lg transition-all duration-200"
+            >
+              <span className="text-lg leading-none">+</span>
+              Tambah Pelajar
+            </button>
           </div>
-        </header>
+        </div>
 
         <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           {/* Stats Cards */}
@@ -179,6 +155,5 @@ export default function Dashboard() {
           />
         )}
       </div>
-    </div>
   );
 }
