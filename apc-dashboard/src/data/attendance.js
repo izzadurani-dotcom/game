@@ -38,6 +38,7 @@ function generateSeedAttendance() {
   const studentIds = [
     'APC-2024-001', 'APC-2024-002', 'APC-2024-003', 'APC-2024-004',
     'APC-2023-005', 'APC-2023-006', 'APC-2024-007', 'APC-2023-008',
+    'APC-2025-009', 'APC-2025-010',
   ];
 
   const statuses = ['Hadir', 'Hadir', 'Hadir', 'Hadir', 'Lewat', 'Tidak Hadir', 'MC'];
